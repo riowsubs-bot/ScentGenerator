@@ -288,8 +288,13 @@
                 <span>Lock Event (keep same event next time)</span>
               </div>
 
-              <div class="pill">
-                Clinic strictness: <strong style="color:var(--text)">Moderate</strong>
+              <div class="pill" id="clinicStrictWrap" style="gap:10px;">
+                <span>Clinic strictness</span>
+                <select id="clinicStrict" style="width:auto; padding:8px 10px; border-radius:999px; background: rgba(10,16,30,0.65); border: 1px solid rgba(255,255,255,0.14); color: var(--text);">
+                  <option value="strict">Strict</option>
+                  <option value="moderate" selected>Moderate</option>
+                  <option value="relaxed">Relaxed</option>
+                </select>
               </div>
             </div>
           </div>
@@ -423,9 +428,25 @@ function weatherRules(code){
   }
 }
 
-function eventRules(event){
+function eventRules(event, clinicStrict){
   // base caps and filtering rules
   if(event==="Clinic"){
+    const strict = (clinicStrict || "moderate");
+    if(strict === "strict"){
+      return {
+        filter: s => s.clinic === true && s.w === "light" && !s.vibe.includes("loud"),
+        capBase: 1, capAccent: 0,
+        note:"Clinic (strict): ultra-low projection, clean skin-scent only."
+      };
+    }
+    if(strict === "relaxed"){
+      return {
+        filter: s => s.clinic === true && !s.vibe.includes("loud"),
+        capBase: 2, capAccent: 1,
+        note:"Clinic (relaxed): still professional, a touch more wearable."
+      };
+    }
+    // moderate default
     return {
       filter: s => s.clinic === true && !s.vibe.includes("loud"),
       capBase: 2, capAccent: 1,
@@ -468,11 +489,16 @@ function eventRules(event){
   };
 }
 
-function spritzPlan(event, presence, wCode){
+function spritzPlan(event, presence, wCode, clinicStrict){
   // returns {base, accent} defaults before caps
   let base = 2, accent = 1;
 
-  if(event==="Clinic"){ base = 1; accent = 1; }
+  if(event==="Clinic"){
+    const strict = (clinicStrict || "moderate");
+    if(strict==="strict"){ base = 1; accent = 0; }
+    else if(strict==="relaxed"){ base = 2; accent = 1; }
+    else { base = 1; accent = 1; }
+  }
   if(event==="Sleep / Comfort"){ base = 1; accent = 0; }
 
   if(presence==="subtle"){ base -= 1; accent -= 1; }
@@ -485,9 +511,9 @@ function spritzPlan(event, presence, wCode){
   return { base: clamp(base, 1, 4), accent: clamp(accent, 0, 3) };
 }
 
-function buildPool(event, wCode){
+function buildPool(event, wCode, clinicStrict){
   const w = weatherRules(wCode);
-  const e = eventRules(event);
+  const e = eventRules(event, clinicStrict);
 
   let pool = DB.filter(e.filter);
 
@@ -501,9 +527,9 @@ function buildPool(event, wCode){
   return pool.length ? pool : DB.slice();
 }
 
-function recommend(event, wCode, presence, alt=false){
-  const pool = buildPool(event, wCode);
-  const e = eventRules(event);
+function recommend(event, wCode, presence, clinicStrict, alt=false){
+  const pool = buildPool(event, wCode, clinicStrict);
+  const e = eventRules(event, clinicStrict);
   const w = weatherRules(wCode);
 
   const bases = pool.filter(s => s.roles.includes("base"));
@@ -533,7 +559,7 @@ function recommend(event, wCode, presence, alt=false){
     if(cand.length) accent = pick(cand);
   }
 
-  const sp = spritzPlan(event, presence, wCode);
+  const sp = spritzPlan(event, presence, wCode, clinicStrict);
   let baseSpr = Math.min(sp.base, e.capBase);
   let accSpr = Math.min(sp.accent, e.capAccent);
 
@@ -546,7 +572,9 @@ function recommend(event, wCode, presence, alt=false){
     if(accent && accent.w === "heavy"){ accent = null; accSpr = 0; }
   }
 
-  const badge = `${event} • ${wCode.toUpperCase()} • ${presence}`;
+  const badge = (event==="Clinic")
+    ? `Clinic (${(clinicStrict||"moderate")}) • ${wCode.toUpperCase()} • ${presence}`
+    : `${event} • ${wCode.toUpperCase()} • ${presence}`;
   const why = [
     e.note,
     w.note,
@@ -571,6 +599,7 @@ function loadPrefs(){
   const prefs = JSON.parse(storageGet("SLA_PREFS") || "{}");
   if(prefs.weather) $("weather").value = prefs.weather;
   if(prefs.presence) $("presence").value = prefs.presence;
+  if(prefs.clinicStrict) $("clinicStrict").value = prefs.clinicStrict;
 
   if(prefs.lockEvent){
     $("lockEvent").checked = true;
@@ -582,7 +611,8 @@ function savePrefs(){
     weather: $("weather").value,
     presence: $("presence").value,
     lockEvent: $("lockEvent").checked,
-    event: $("event").value
+    event: $("event").value,
+    clinicStrict: $("clinicStrict").value
   };
   if(!prefs.lockEvent){ delete prefs.event; }
   storageSet("SLA_PREFS", JSON.stringify(prefs));
@@ -642,7 +672,9 @@ function generate(isAlt=false){
   const wCode = $("weather").value;
   const presence = $("presence").value;
 
-  const rec = recommend(event, wCode, presence, isAlt);
+  const clinicStrict = $("clinicStrict").value;
+
+  const rec = recommend(event, wCode, presence, clinicStrict, isAlt);
   render(rec);
 }
 
@@ -656,6 +688,7 @@ function resetAll(){
   $("weather").value = "cool";
   $("presence").value = "balanced";
   $("lockEvent").checked = false;
+  $("clinicStrict").value = "moderate";
 }
 
 $("btnReset").addEventListener("click", () => {
@@ -666,14 +699,24 @@ $("btnReset").addEventListener("click", () => {
   $("weather").value = "cool";
   $("presence").value = "balanced";
   $("lockEvent").checked = false;
+  $("clinicStrict").value = "moderate";
 });
 
 $("lockEvent").addEventListener("change", savePrefs);
-$("event").addEventListener("change", savePrefs);
+$("event").addEventListener("change", () => { savePrefs(); updateClinicStrictUI(); });
 $("weather").addEventListener("change", savePrefs);
 $("presence").addEventListener("change", savePrefs);
+$("clinicStrict").addEventListener("change", savePrefs);
+
+
+function updateClinicStrictUI(){
+  const isClinic = ($("event").value === "Clinic");
+  $("clinicStrict").disabled = !isClinic;
+  $("clinicStrictWrap").style.opacity = isClinic ? "1" : ".55";
+}
 
 loadPrefs();
+updateClinicStrictUI();
 </script>
 </body>
 </html>
