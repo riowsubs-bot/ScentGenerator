@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Scent Layering Assistant</title>
+
+  <!-- iOS "Add to Home Screen" friendliness -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Scent Layering">
+  <meta name="theme-color" content="#0b1220">
+
+  <style>
+    :root{
+      --bg0:#070b14;
+      --bg1:#0b1220;
+      --card:#101a2e;
+      --card2:#0f172a;
+      --muted:#9fb3d1;
+      --text:#e8eef8;
+      --accent:#4cc9f0;
+      --accent2:#7c3aed;
+      --border:rgba(255,255,255,0.10);
+      --shadow: 0 18px 60px rgba(0,0,0,.45);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(1200px 700px at 10% 10%, rgba(76,201,240,.20), transparent 55%),
+        radial-gradient(900px 700px at 90% 5%, rgba(124,58,237,.25), transparent 55%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      min-height: 100vh;
+      padding: 18px 16px 24px;
+    }
+
+    .wrap{
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    .header{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:16px;
+      padding: 6px 4px 14px;
+    }
+
+    .title{
+      display:flex; flex-direction:column; gap:6px;
+    }
+    h1{
+      font-size: 1.25rem;
+      margin:0;
+      letter-spacing: .2px;
+    }
+    .sub{
+      color: var(--muted);
+      font-size: .92rem;
+      line-height: 1.3;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 14px;
+    }
+
+    .card{
+      grid-column: span 12;
+      background: linear-gradient(180deg, rgba(16,26,46,.95), rgba(15,23,42,.92));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    .controls{
+      display:grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 12px;
+    }
+
+    .field{ grid-column: span 12; }
+    @media (min-width: 720px){
+      .field.half{ grid-column: span 6; }
+      .field.third{ grid-column: span 4; }
+    }
+
+    label{
+      display:block;
+      font-size:.82rem;
+      color: var(--muted);
+      margin: 0 0 6px;
+      letter-spacing:.2px;
+    }
+
+    select, input[type="checkbox"]{
+      font-size: 1rem;
+    }
+
+    select{
+      width:100%;
+      padding: 12px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(10,16,30,0.65);
+      color: var(--text);
+      outline: none;
+      appearance: none;
+    }
+
+    .rowline{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      flex-wrap:wrap;
+      margin-top: 6px;
+    }
+
+    .pill{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding: 10px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(10,16,30,0.55);
+      color: var(--muted);
+      font-size: .88rem;
+      user-select:none;
+    }
+
+    .btns{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top: 14px;
+    }
+
+    button{
+      border:0;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: .98rem;
+      color: white;
+      cursor: pointer;
+      transition: transform .06s ease, filter .15s ease;
+    }
+    button:active{ transform: translateY(1px); }
+
+    .primary{
+      background: linear-gradient(90deg, var(--accent), rgba(124,58,237,.95));
+      filter: brightness(1.05);
+    }
+    .secondary{
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.14);
+      color: var(--text);
+    }
+    .ghost{
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.14);
+      color: var(--muted);
+    }
+
+    .resultTitle{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      margin: 0 0 12px;
+    }
+    .resultTitle h2{
+      margin:0;
+      font-size: 1.05rem;
+      letter-spacing:.2px;
+    }
+
+    .badge{
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(76,201,240,.12);
+      color: rgba(232,238,248,.95);
+      font-size: .82rem;
+      white-space:nowrap;
+    }
+
+    .rec{
+      display:grid;
+      gap: 10px;
+    }
+
+    .rec .line{
+      padding: 12px 12px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.10);
+    }
+
+    .k{
+      color: var(--muted);
+      font-size: .82rem;
+      margin-bottom: 4px;
+      letter-spacing: .2px;
+    }
+    .v{
+      font-size: 1.02rem;
+      line-height: 1.25;
+    }
+
+    .why{
+      margin-top: 12px;
+      padding: 12px 12px;
+      border-radius: 14px;
+      background: rgba(124,58,237,.10);
+      border: 1px solid rgba(124,58,237,.18);
+      color: rgba(232,238,248,.95);
+      font-size: .92rem;
+      line-height: 1.35;
+    }
+
+    .foot{
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: .82rem;
+      line-height: 1.35;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="title">
+        <h1>Daily Scent Layering Assistant</h1>
+        <div class="sub">Offline-first, deterministic recommendations using your locked collection. Event + weather + presence.</div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="controls">
+          <div class="field third">
+            <label>Event Type</label>
+            <select id="event">
+              <option>Clinic</option>
+              <option>Casual</option>
+              <option>Formal</option>
+              <option>Date Night</option>
+              <option>Sleep / Comfort</option>
+              <option>Travel</option>
+            </select>
+          </div>
+
+          <div class="field third">
+            <label>Weather Profile</label>
+            <select id="weather">
+              <option value="cold">Cold (&lt;40°F)</option>
+              <option value="cool">Cool (40–55°F)</option>
+              <option value="mild">Mild (55–70°F)</option>
+              <option value="warm">Warm (70–85°F)</option>
+              <option value="hot">Hot / Humid (&gt;85°F)</option>
+            </select>
+          </div>
+
+          <div class="field third">
+            <label>Desired Presence</label>
+            <select id="presence">
+              <option value="subtle">Subtle</option>
+              <option value="balanced">Balanced</option>
+              <option value="noticeable">Noticeable</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <div class="rowline">
+              <div class="pill">
+                <input id="lockEvent" type="checkbox" />
+                <span>Lock Event (keep same event next time)</span>
+              </div>
+
+              <div class="pill">
+                Clinic strictness: <strong style="color:var(--text)">Moderate</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="btns">
+          <button class="primary" id="btnGen" onclick="generate(false)">Generate</button>
+          <button class="secondary" id="btnAlt" onclick="generate(true)">Alternative</button>
+          <button class="ghost" id="btnReset" onclick="resetAll()">Reset</button>
+        </div>
+
+        <div class="foot">
+          Tip: If you add this to Home Screen, it launches like an app icon. Works offline because it’s local.
+        </div>
+      </div>
+
+      <div class="card" id="resultCard" style="display:none;">
+        <div class="resultTitle">
+          <h2>Today’s Recommendation</h2>
+          <div class="badge" id="badge"></div>
+        </div>
+
+        <div class="rec" id="rec"></div>
+        <div class="why" id="why"></div>
+        <div class="foot" id="meta"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* =========================================
+   FULL INVENTORY (NAMES) + LIGHT TAGGING V1
+   Notes:
+   - This is a foundation taxonomy. We can deepen tags later.
+   ========================================= */
+
+const DB = [
+  // Fresher / office-friendly anchors
+  {n:"Prada – Infusion d’Iris", w:"light", clinic:true, heat:true, roles:["base","accent"], vibe:["clean","soft"]},
+  {n:"Juliette Has a Gun – Musc Invisible", w:"light", clinic:true, heat:true, roles:["base","accent"], vibe:["clean","soft"]},
+  {n:"Juliette Has a Gun – Not a Perfume", w:"light", clinic:true, heat:true, roles:["base","accent"], vibe:["clean","minimal"]},
+  {n:"Le Labo – Bergamote 22", w:"light", clinic:true, heat:true, roles:["accent"], vibe:["citrus","fresh"]},
+  {n:"Le Labo – Neroli 36", w:"light", clinic:true, heat:true, roles:["accent"], vibe:["citrus","fresh"]},
+  {n:"Guerlain – Aqua Allegoria Mandarine Basilic", w:"light", clinic:true, heat:true, roles:["base","accent"], vibe:["citrus","fresh"]},
+  {n:"D&G – Light Blue Eau Intense", w:"light", clinic:true, heat:true, roles:["base"], vibe:["fresh"]},
+  {n:"Dior – Dioriviera", w:"light", clinic:true, heat:true, roles:["accent"], vibe:["fresh"]},
+
+  // Blue / aromatic / versatile
+  {n:"Chanel – Bleu de Chanel", w:"medium", clinic:true, heat:true, roles:["base"], vibe:["versatile"]},
+  {n:"Dior – Sauvage", w:"medium", clinic:false, heat:true, roles:["base"], vibe:["loud"]},
+  {n:"Montblanc – Explorer", w:"medium", clinic:true, heat:true, roles:["base"], vibe:["versatile"]},
+  {n:"Creed – Aventus", w:"medium", clinic:false, heat:true, roles:["base"], vibe:["statement-lite"]},
+  {n:"Nishane – Hacivat", w:"medium", clinic:false, heat:true, roles:["statement"], vibe:["loud"]},
+
+  // Creed fresh classics
+  {n:"Creed – Silver Mountain Water", w:"medium", clinic:true, heat:true, roles:["base"], vibe:["fresh"]},
+  {n:"Creed – Green Irish Tweed", w:"medium", clinic:true, heat:true, roles:["base"], vibe:["fresh"]},
+  {n:"Creed – Millésime Impérial", w:"medium", clinic:true, heat:true, roles:["base","accent"], vibe:["fresh"]},
+
+  // Modern woods / “smart casual”
+  {n:"Louis Vuitton – L’Immensité", w:"medium", clinic:true, heat:true, roles:["base"], vibe:["versatile"]},
+  {n:"Essential Parfums – Bois Impérial", w:"medium", clinic:true, heat:true, roles:["base","accent"], vibe:["woody"]},
+  {n:"Le Labo – Santal 33", w:"medium", clinic:false, heat:true, roles:["base"], vibe:["distinct"]},
+  {n:"Jo Malone – Silver Birch & Lavender", w:"light", clinic:true, heat:true, roles:["accent"], vibe:["clean","soft"]},
+  {n:"Jo Malone – Cypress & Grapevine", w:"medium", clinic:true, heat:true, roles:["accent"], vibe:["woody"]},
+
+  // Sweet / party / bold
+  {n:"Paco Rabanne – 1 Million Royal", w:"medium", clinic:false, heat:false, roles:["statement"], vibe:["sweet"]},
+  {n:"MFK – Baccarat Rouge 540", w:"heavy", clinic:false, heat:false, roles:["statement"], vibe:["sweet","diffusive"]},
+
+  // Dark spicy / tobacco
+  {n:"Viktor&Rolf – Spicebomb Extreme", w:"heavy", clinic:false, heat:false, roles:["statement"], vibe:["spicy"]},
+  {n:"Mancera – Red Tobacco", w:"heavy", clinic:false, heat:false, roles:["statement"], vibe:["tobacco","loud"]},
+
+  // Ouds / formal
+  {n:"Tom Ford – Oud Wood", w:"heavy", clinic:false, heat:false, roles:["statement"], vibe:["oud","refined"]},
+  {n:"Initio – Oud for Greatness", w:"heavy", clinic:false, heat:false, roles:["statement"], vibe:["oud","loud"]},
+  {n:"MFK – Oud Satin Mood", w:"heavy", clinic:false, heat:false, roles:["statement"], vibe:["oud","sweet"]},
+  {n:"Dior – Oud Ispahan", w:"heavy", clinic:false, heat:false, roles:["statement"], vibe:["oud","rose"]},
+  {n:"Frederic Malle – The Moon", w:"heavy", clinic:false, heat:false, roles:["statement"], vibe:["oud","serious"]},
+
+  // Niche floral-fruity bold
+  {n:"Maison Crivelli – Hibiscus Mahajád", w:"heavy", clinic:false, heat:false, roles:["statement"], vibe:["fruity","bold"]},
+
+  // Guerlain special
+  {n:"Guerlain – Angélique Noire", w:"medium", clinic:false, heat:false, roles:["statement","accent"], vibe:["vanilla","green"]},
+];
+
+/* =========================================
+   UTILITIES
+   ========================================= */
+/* =========================================
+   SAFE STORAGE (iOS/Preview-friendly)
+   Some iOS contexts (Quick Look / restricted storage) can throw on localStorage access.
+   This wrapper prevents the entire script from breaking.
+   ========================================= */
+const _memStore = {};
+function storageGet(key){
+  try{
+    if (window.localStorage) return localStorage.getItem(key);
+  } catch(e){}
+  return Object.prototype.hasOwnProperty.call(_memStore, key) ? _memStore[key] : null;
+}
+function storageSet(key, value){
+  try{
+    if (window.localStorage) { localStorage.setItem(key, value); return; }
+  } catch(e){}
+  _memStore[key] = value;
+}
+function storageRemove(key){
+  try{
+    if (window.localStorage) localStorage.removeItem(key);
+  } catch(e){}
+  delete _memStore[key];
+}
+
+
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function uniq(arr){ return [...new Set(arr)]; }
+function clamp(x, a, b){ return Math.max(a, Math.min(b, x)); }
+
+function weatherRules(code){
+  // influences which weights are preferred
+  switch(code){
+    case "hot": return {prefer:["light"], avoid:["heavy"], note:"Heat punishes dense resins; stay airy."};
+    case "warm": return {prefer:["light","medium"], avoid:["heavy"], note:"Warmth amplifies projection; keep it controlled."};
+    case "mild": return {prefer:["light","medium"], avoid:[], note:"Mild weather is flexible; pick for vibe."};
+    case "cool": return {prefer:["medium"], avoid:[], note:"Cool air supports woods and aromatics."};
+    case "cold": return {prefer:["medium","heavy"], avoid:[], note:"Cold air can swallow light scents; depth performs better."};
+    default: return {prefer:["light","medium"], avoid:[], note:"Balanced conditions."};
+  }
+}
+
+function eventRules(event){
+  // base caps and filtering rules
+  if(event==="Clinic"){
+    return {
+      filter: s => s.clinic === true && !s.vibe.includes("loud"),
+      capBase: 2, capAccent: 1,
+      note:"Clinic (moderate): professional, controlled projection."
+    };
+  }
+  if(event==="Sleep / Comfort"){
+    return {
+      filter: s => s.w === "light" && (s.vibe.includes("clean") || s.vibe.includes("soft") || s.vibe.includes("minimal")),
+      capBase: 2, capAccent: 1,
+      note:"Sleep: calm, soft, low-stimulation."
+    };
+  }
+  if(event==="Formal"){
+    return {
+      filter: s => !s.vibe.includes("fresh") || s.roles.includes("statement"),
+      capBase: 3, capAccent: 2,
+      note:"Formal: polished presence with restraint."
+    };
+  }
+  if(event==="Date Night"){
+    return {
+      filter: s => (s.roles.includes("statement") || s.vibe.includes("sweet") || s.vibe.includes("spicy") || s.vibe.includes("oud")),
+      capBase: 3, capAccent: 2,
+      note:"Date night: expressive, warm, intentional."
+    };
+  }
+  if(event==="Travel"){
+    return {
+      filter: s => (s.w !== "heavy") || s.n.includes("Oud Wood"),
+      capBase: 3, capAccent: 1,
+      note:"Travel: wearable, not disruptive in close quarters."
+    };
+  }
+  // Casual default
+  return {
+    filter: s => true,
+    capBase: 3, capAccent: 2,
+    note:"Casual: versatile and easygoing."
+  };
+}
+
+function spritzPlan(event, presence, wCode){
+  // returns {base, accent} defaults before caps
+  let base = 2, accent = 1;
+
+  if(event==="Clinic"){ base = 1; accent = 1; }
+  if(event==="Sleep / Comfort"){ base = 1; accent = 0; }
+
+  if(presence==="subtle"){ base -= 1; accent -= 1; }
+  if(presence==="noticeable"){ base += (event==="Clinic" ? 0 : 1); accent += (event==="Clinic" ? 0 : 0); }
+
+  // Heat reduces
+  if(wCode==="hot"){ base -= 1; accent -= 1; }
+  if(wCode==="warm"){ base -= 0; accent -= 0; }
+
+  return { base: clamp(base, 1, 4), accent: clamp(accent, 0, 3) };
+}
+
+function buildPool(event, wCode){
+  const w = weatherRules(wCode);
+  const e = eventRules(event);
+
+  let pool = DB.filter(e.filter);
+
+  // prefer weights by weather (soft preference, not hard)
+  const preferred = pool.filter(s => w.prefer.includes(s.w));
+  const fallback = pool.filter(s => !w.avoid.includes(s.w));
+
+  // keep it from ever going empty
+  if(preferred.length >= 6) return preferred;
+  if(fallback.length >= 6) return fallback;
+  return pool.length ? pool : DB.slice();
+}
+
+function recommend(event, wCode, presence, alt=false){
+  const pool = buildPool(event, wCode);
+  const e = eventRules(event);
+  const w = weatherRules(wCode);
+
+  const bases = pool.filter(s => s.roles.includes("base"));
+  const accents = pool.filter(s => s.roles.includes("accent"));
+
+  // pick base with a little variety
+  let base = (bases.length ? pick(bases) : pick(pool));
+
+  // alt tries to avoid same base as last suggestion
+  const last = JSON.parse(storageGet("SLA_LAST") || "null");
+  if(alt && last?.base){
+    const otherBases = bases.filter(s => s.n !== last.base);
+    if(otherBases.length) base = pick(otherBases);
+  }
+
+  // accent: avoid identical and avoid overly competing statements
+  let accent = null;
+  const accentCandidates = accents.filter(s => s.n !== base.n);
+  if(accentCandidates.length){
+    accent = pick(accentCandidates);
+  }
+
+  // if event is formal/date night, allow statement as accent sometimes
+  if((event==="Formal" || event==="Date Night") && Math.random() < 0.35){
+    const statements = pool.filter(s => s.roles.includes("statement"));
+    const cand = statements.filter(s => s.n !== base.n);
+    if(cand.length) accent = pick(cand);
+  }
+
+  const sp = spritzPlan(event, presence, wCode);
+  let baseSpr = Math.min(sp.base, e.capBase);
+  let accSpr = Math.min(sp.accent, e.capAccent);
+
+  // if no accent, avoid showing 0/0 silliness
+  if(!accent) accSpr = 0;
+
+  // final sanity for clinic: never heavy statement
+  if(event==="Clinic"){
+    if(base.w === "heavy"){ base = pick(pool.filter(s => s.w !== "heavy" && s.roles.includes("base")) || pool); }
+    if(accent && accent.w === "heavy"){ accent = null; accSpr = 0; }
+  }
+
+  const badge = `${event} • ${wCode.toUpperCase()} • ${presence}`;
+  const why = [
+    e.note,
+    w.note,
+    accent
+      ? "Layering logic: clean base + controlled accent (avoid competing signatures)."
+      : "Layering logic: single signature (kept simple for this context)."
+  ];
+
+  // store last
+  storageSet("SLA_LAST", JSON.stringify({ base: base.n, accent: accent?.n || null }));
+
+  return { base, accent, baseSpr, accSpr, badge, why };
+}
+
+/* =========================================
+   UI WIRING + EVENT LOCK
+   ========================================= */
+
+const $ = (id) => document.getElementById(id);
+
+function loadPrefs(){
+  const prefs = JSON.parse(storageGet("SLA_PREFS") || "{}");
+  if(prefs.weather) $("weather").value = prefs.weather;
+  if(prefs.presence) $("presence").value = prefs.presence;
+
+  if(prefs.lockEvent){
+    $("lockEvent").checked = true;
+    if(prefs.event) $("event").value = prefs.event;
+  }
+}
+function savePrefs(){
+  const prefs = {
+    weather: $("weather").value,
+    presence: $("presence").value,
+    lockEvent: $("lockEvent").checked,
+    event: $("event").value
+  };
+  if(!prefs.lockEvent){ delete prefs.event; }
+  storageSet("SLA_PREFS", JSON.stringify(prefs));
+}
+
+function render(rec){
+  $("resultCard").style.display = "block";
+  $("badge").textContent = rec.badge;
+
+  const lines = [];
+  lines.push(`
+    <div class="line">
+      <div class="k">Base</div>
+      <div class="v"><strong>${rec.base.n}</strong> — ${rec.baseSpr} spray(s)</div>
+    </div>
+  `);
+
+  if(rec.accent){
+    lines.push(`
+      <div class="line">
+        <div class="k">Accent</div>
+        <div class="v"><strong>${rec.accent.n}</strong> — ${rec.accSpr} spray(s)</div>
+      </div>
+    `);
+  } else {
+    lines.push(`
+      <div class="line">
+        <div class="k">Accent</div>
+        <div class="v">None (kept simple)</div>
+      </div>
+    `);
+  }
+
+  // placement suggestions (simple + safe defaults)
+  const placement =
+    ($("event").value === "Clinic")
+      ? "Placement: 1 chest + (optional) 1 back of neck. Avoid wrists if you wash often."
+      : "Placement: chest + back of neck. Optional: 1 on clothes if not in clinic.";
+
+  lines.push(`
+    <div class="line">
+      <div class="k">Placement</div>
+      <div class="v">${placement}</div>
+    </div>
+  `);
+
+  $("rec").innerHTML = lines.join("");
+  $("why").textContent = rec.why.join("  ");
+
+  $("meta").textContent =
+    "Offline note: Weather is manual (no live fetch). Your collection is fixed unless you update the database section.";
+}
+
+function generate(isAlt=false){
+  savePrefs();
+  const event = $("event").value;
+  const wCode = $("weather").value;
+  const presence = $("presence").value;
+
+  const rec = recommend(event, wCode, presence, isAlt);
+  render(rec);
+}
+
+$("btnGen").addEventListener("click", () => generate(false));
+$("btnAlt").addEventListener("click", () => generate(true));
+function resetAll(){
+  storageRemove("SLA_PREFS");
+  storageRemove("SLA_LAST");
+  $("resultCard").style.display = "none";
+  $("event").value = "Clinic";
+  $("weather").value = "cool";
+  $("presence").value = "balanced";
+  $("lockEvent").checked = false;
+}
+
+$("btnReset").addEventListener("click", () => {
+  storageRemove("SLA_PREFS");
+  storageRemove("SLA_LAST");
+  $("resultCard").style.display = "none";
+  $("event").value = "Clinic";
+  $("weather").value = "cool";
+  $("presence").value = "balanced";
+  $("lockEvent").checked = false;
+});
+
+$("lockEvent").addEventListener("change", savePrefs);
+$("event").addEventListener("change", savePrefs);
+$("weather").addEventListener("change", savePrefs);
+$("presence").addEventListener("change", savePrefs);
+
+loadPrefs();
+</script>
+</body>
+</html>
